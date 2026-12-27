@@ -1,0 +1,59 @@
+const std = @import("std");
+const sdl = @import("sdl");
+
+pub fn main() !void {
+    if (!sdl.SDL_Init(sdl.SDL_INIT_VIDEO)) {
+        return error.SDLInitFailed;
+    }
+    defer sdl.SDL_Quit();
+
+    const window = sdl.SDL_CreateWindow(
+        "zig graphics",
+        800,
+        600,
+        0,
+    ) orelse return error.WindowFailed;
+    defer sdl.SDL_DestroyWindow(window);
+
+    const renderer = sdl.SDL_CreateRenderer(
+        window,
+        null,
+    ) orelse return error.RendererFailed;
+    defer sdl.SDL_DestroyRenderer(renderer);
+
+    var running = true;
+    var event: sdl.SDL_Event = undefined;
+    var x: f32 = 0;
+
+    while (running) {
+        while (sdl.SDL_PollEvent(&event)) {
+            if (event.type == sdl.SDL_EVENT_QUIT) {
+                running = false;
+            }
+        }
+
+        _ = sdl.SDL_SetRenderDrawColor(
+            renderer, 223, 223, 255, 255,
+        );
+        _ = sdl.SDL_RenderClear(renderer);
+
+        const rect = sdl.SDL_FRect{
+            .x = x,
+            .y = 250,
+            .w = 100,
+            .h = 100,
+        };
+
+        _ = sdl.SDL_SetRenderDrawColor(
+            renderer, 255, 100, 80, 255,
+        );
+        _ = sdl.SDL_RenderFillRect(renderer, &rect);
+
+        _ = sdl.SDL_RenderPresent(renderer);
+
+        x += 2;
+        if (x > 800) x = 0;
+
+        sdl.SDL_Delay(16);
+    }
+}
