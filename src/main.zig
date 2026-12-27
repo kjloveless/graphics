@@ -11,6 +11,7 @@ pub fn main() !void {
     // window width and height
     var width: c_int   = 800;
     var height: c_int  = 600;
+    const color       = 0xffffdfdf;
 
     // initialize window + make resizable
     const window = sdl.SDL_CreateWindow(
@@ -21,53 +22,49 @@ pub fn main() !void {
     ) orelse return error.WindowFailed;
     defer sdl.SDL_DestroyWindow(window);
 
-    // initialize renderer
-    const renderer = sdl.SDL_CreateRenderer(
-        window,
-        null,
-    ) orelse return error.RendererFailed;
-    defer sdl.SDL_DestroyRenderer(renderer);
+    // create draw surface
+    var draw_surface: ?*sdl.SDL_Surface = null;
 
     // initialize render variables
     var running = true;
     var event: sdl.SDL_Event = undefined;
-    var x: f32 = 0;
     while (running) {
         while (sdl.SDL_PollEvent(&event)) {
             if (event.type == sdl.SDL_EVENT_QUIT) {
                 running = false;
             } else if (event.type == sdl.SDL_EVENT_WINDOW_RESIZED) {
+                if (draw_surface != null) {
+                    sdl.SDL_DestroySurface(draw_surface);
+                }
+                draw_surface = null;
                 width = event.window.data1;
                 height = event.window.data2;
-                break;
             }
         }
 
-        // set background window color
-        _ = sdl.SDL_SetRenderDrawColor(
-            renderer, 223, 223, 255, 255,
-        );
-        _ = sdl.SDL_RenderClear(renderer);
+        if (!running) {
+            break;
+        }
 
-        // create rect and color
-        const rect = sdl.SDL_FRect{
-            .x = x,
-            .y = 250,
-            .w = 100,
-            .h = 100,
-        };
+        if (draw_surface == null) {
+            draw_surface = sdl.SDL_CreateSurface(width, height,
+                sdl.SDL_PIXELFORMAT_RGBA32);
+            _ = sdl.SDL_SetSurfaceBlendMode(draw_surface, sdl.SDL_BLENDMODE_NONE);
+        }
 
-        _ = sdl.SDL_SetRenderDrawColor(
-            renderer, 255, 100, 80, 255,
-        );
-        _ = sdl.SDL_RenderFillRect(renderer, &rect);
+        const rect = sdl.SDL_Rect{.x = 0, .y = 0, .w = width, .h = height};
+        _ = sdl.SDL_BlitSurface(draw_surface, &rect, sdl.SDL_GetWindowSurface(window), &rect);
+        
+        const surface = draw_surface orelse return error.NoSurface;
+        const pixels: [*]u32 = @ptrCast(@alignCast(surface.pixels));
 
-        // draw renderer to window
-        _ = sdl.SDL_RenderPresent(renderer);
+        const w: usize = @intCast(width);
+        const h: usize = @intCast(height);
 
-        // walk the rect across the screen; left -> right
-        x += 2;
-        if (x > @as(f32, @floatFromInt(width))) x = 0;
-        sdl.SDL_Delay(16);
+        for (0..w * h) |i| {
+            pixels[i] = color;
+        }
+
+        _ = sdl.SDL_UpdateWindowSurface(window);
     }
 }
