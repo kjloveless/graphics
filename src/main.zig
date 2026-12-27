@@ -7,11 +7,14 @@ pub fn main() !void {
     }
     defer sdl.SDL_Quit();
 
+    var width: c_int   = 800;
+    var height: c_int  = 600;
+
     const window = sdl.SDL_CreateWindow(
-        "zig graphics",
-        800,
-        600,
-        0,
+        "are we having fun yet?",
+        width,
+        height,
+        sdl.SDL_WINDOW_RESIZABLE,
     ) orelse return error.WindowFailed;
     defer sdl.SDL_DestroyWindow(window);
 
@@ -29,6 +32,10 @@ pub fn main() !void {
         while (sdl.SDL_PollEvent(&event)) {
             if (event.type == sdl.SDL_EVENT_QUIT) {
                 running = false;
+            } else if (event.type == sdl.SDL_EVENT_WINDOW_RESIZED) {
+                width = event.window.data1;
+                height = event.window.data2;
+                break;
             }
         }
 
@@ -52,7 +59,7 @@ pub fn main() !void {
         _ = sdl.SDL_RenderPresent(renderer);
 
         x += 2;
-        if (x > 800) x = 0;
+        if (x > @as(f32, @floatFromInt(width))) x = 0;
 
         sdl.SDL_Delay(16);
     }
