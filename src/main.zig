@@ -21,6 +21,7 @@ pub fn main() !void {
         sdl.SDL_WINDOW_RESIZABLE,
     ) orelse return error.WindowFailed;
     defer sdl.SDL_DestroyWindow(window);
+    _ = sdl.SDL_RaiseWindow(window);
 
     // create draw surface
     var draw_surface: ?*sdl.SDL_Surface = null;
@@ -61,9 +62,7 @@ pub fn main() !void {
         const w: usize = @intCast(width);
         const h: usize = @intCast(height);
 
-        for (0..w * h) |i| {
-            pixels[i] = color;
-        }
+        @memset(pixels[0 .. w * h], color);
 
         _ = sdl.SDL_UpdateWindowSurface(window);
     }
